@@ -17,6 +17,13 @@ const envSchema = z.object({
   ADMIN_SEED_NAME: z.string().min(1).optional(),
   ADMIN_SEED_USERNAME: z.string().min(1).optional(),
   ADMIN_SEED_PASSWORD: z.string().min(8).optional(),
+  SUNFISH_URL: z.string().url().default("https://hris-setting.mcigroup.co.id/sf6/?sfid=sys.sec.cron.api_attendance&dsnAuth=dbsf_mcigroup"),
+  SUNFISH_TOKEN: z.string().default(""),
+  SUNFISH_COMPANY: z.string().min(1).default("M"),
+  SUNFISH_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  SUNFISH_TIMEZONE: z.string().min(1).default("Asia/Jakarta"),
+  SUNFISH_QUEUE_BATCH_SIZE: z.coerce.number().int().positive().max(100).default(50),
+  SUNFISH_SCHEDULER_INTERVAL_MS: z.coerce.number().int().positive().default(60000),
 });
 
 export const env = envSchema.parse(process.env);

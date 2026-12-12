@@ -10,6 +10,10 @@ import departmentRoutes from "./modules/departments/departments.routes";
 import employeeRoutes from "./modules/employees/employees.routes";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes";
 import { errorMiddleware } from "./middlewares/error.middleware";
+import deviceRoutes from "./modules/devices/devices.routes";
+import deviceActionRoutes from "./modules/devices/actions/actions.routes";
+import iclockRoutes from "./modules/devices/integrations/iclock.routes";
+import sunfishRoutes from "./modules/sunfish/sunfish.routes";
 
 const app = express();
 
@@ -32,6 +36,10 @@ app.use("/api/areas", areaRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/devices", deviceRoutes);
+app.use("/api/device-actions", deviceActionRoutes);
+app.use("/api/iclock", iclockRoutes);
+app.use("/api/sunfish", sunfishRoutes);
 
 app.use(errorMiddleware);
 

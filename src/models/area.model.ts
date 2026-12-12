@@ -10,6 +10,7 @@ import { User } from "./user.model";
 import { UserAreaMapping } from "./user-area-mapping.model";
 import { Employee } from "./employee.model";
 import { EmployeeAreaMapping } from "./employee-area-mapping.model";
+import { Device } from "./device.model";
 
 @Table({
   tableName: "areas",
@@ -35,4 +36,7 @@ export class Area extends Model {
 
   @BelongsToMany(() => Employee, () => EmployeeAreaMapping)
   declare employees: Employee[];
+
+  @HasMany(() => Device)
+  declare devices: Device[];
 }

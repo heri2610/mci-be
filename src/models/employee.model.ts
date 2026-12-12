@@ -4,12 +4,15 @@ import {
   Column,
   DataType,
   ForeignKey,
+  HasMany,
   Model,
   Table,
 } from "sequelize-typescript";
 import { Area } from "./area.model";
 import { Department } from "./department.model";
 import { EmployeeAreaMapping } from "./employee-area-mapping.model";
+import { DeviceAttendance } from "./device-attendance.model";
+import { DeviceEmployeeTemplate } from "./device-employee-template.model";
 
 export const DEVICE_PRIVILEGES = ["0", "2", "6", "10", "14"] as const;
 export type DevicePrivilege = (typeof DEVICE_PRIVILEGES)[number];
@@ -53,4 +56,10 @@ export class Employee extends Model {
 
   @BelongsToMany(() => Area, () => EmployeeAreaMapping)
   declare areas: Area[];
+
+  @HasMany(() => DeviceAttendance)
+  declare deviceAttendances: DeviceAttendance[];
+
+  @HasMany(() => DeviceEmployeeTemplate)
+  declare deviceTemplates: DeviceEmployeeTemplate[];
 }

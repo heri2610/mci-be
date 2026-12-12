@@ -2,8 +2,11 @@ import { DataTypes, QueryTypes } from "sequelize";
 import sequelize from "../config/database";
 import * as initialRbacMigration from "./migrations/001-create-rbac-tables";
 import * as masterDataMigration from "./migrations/002-create-master-data-tables";
+import * as deviceMigration from "./migrations/003-create-device-tables";
+import * as sunfishQueueMigration from "./migrations/004-create-sunfish-queue-table";
+import * as sunfishAttemptMigration from "./migrations/005-create-sunfish-attempts-table";
 
-const migrations = [initialRbacMigration, masterDataMigration];
+const migrations = [initialRbacMigration, masterDataMigration, deviceMigration, sunfishQueueMigration, sunfishAttemptMigration];
 
 interface MigrationRecord {
   name: string;
