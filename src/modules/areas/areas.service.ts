@@ -40,6 +40,12 @@ export async function listAreas(
   };
 }
 
+export async function lookupAreas(auth: AuthContext | undefined, limit: number, search?: string) {
+  const { where } = buildWhere(auth, search);
+  const items = await Area.findAll({ where, order: [["name", "ASC"]], limit });
+  return items.map((area) => ({ id: area.id, code: area.code, name: area.name }));
+}
+
 export async function getArea(auth: AuthContext | undefined, areaId: number) {
   const { scope } = buildWhere(auth);
   if (!scope.unrestricted && !scope.areaIds.includes(areaId)) throw new ApiError(404, "Area not found");

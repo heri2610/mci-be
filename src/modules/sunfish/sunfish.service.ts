@@ -6,6 +6,7 @@ import { Area } from "../../models/area.model";
 import { Device } from "../../models/device.model";
 import { DeviceAttendance } from "../../models/device-attendance.model";
 import { Employee } from "../../models/employee.model";
+import { Department } from "../../models/department.model";
 import { SunfishAttendanceAttempt } from "../../models/sunfish-attendance-attempt.model";
 import { SunfishAttendanceQueue, SunfishQueueStatus } from "../../models/sunfish-attendance-queue.model";
 import { ApiError } from "../../utils/api-error";
@@ -20,9 +21,14 @@ function scopedDeviceInclude(auth: AuthContext | undefined, areaId?: number) {
   return [{ model: Area, required: Boolean(areaWhere), where: areaWhere }];
 }
 
-function attendanceIncludes(auth: AuthContext | undefined, areaId?: number, latestAttemptOnly = false) {
+function attendanceIncludes(auth: AuthContext | undefined, areaId?: number, latestAttemptOnly = false, departmentId?: number) {
+  const employeeInclude: Record<string, unknown> = { model: Employee, include: [Department] };
+  if (departmentId !== undefined) {
+    employeeInclude.where = { departmentId };
+    employeeInclude.required = true;
+  }
   return [
-    { model: Employee },
+    employeeInclude,
     { model: Device, required: true, include: scopedDeviceInclude(auth, areaId) },
     { model: SunfishAttendanceQueue },
     { model: SunfishAttendanceAttempt, required: false, ...(latestAttemptOnly ? { where: { isLatest: true } } : {}) },
@@ -33,6 +39,7 @@ function attendanceWhere(input: QueueAttendanceInput) {
   const where: Record<string | symbol, unknown> = {};
   if (input.attendanceIds?.length) where.id = { [Op.in]: input.attendanceIds };
   if (input.deviceIds?.length) where.deviceId = { [Op.in]: input.deviceIds };
+  if (input.employeeId !== undefined) where.employeeId = input.employeeId;
   if (input.from || input.to) where.attTime = { ...(input.from ? { [Op.gte]: input.from } : {}), ...(input.to ? { [Op.lte]: input.to } : {}) };
   return where;
 }
@@ -111,7 +118,7 @@ function serializeQueue(queue: SunfishAttendanceQueue) {
       id: attendance.id, pin: attendance.pin, attTime: attendance.attTime, attStatus: attendance.attStatus,
       verify: attendance.verify, workCode: attendance.workCode,
       device: attendance.device ? { id: attendance.device.id, deviceSn: attendance.device.deviceSn, deviceName: attendance.device.deviceName } : null,
-      employee: attendance.employee ? { id: attendance.employee.id, employeeId: attendance.employee.employeeId, nik: attendance.employee.nik, name: attendance.employee.name } : null,
+      employee: attendance.employee ? { id: attendance.employee.id, employeeId: attendance.employee.employeeId, nik: attendance.employee.nik, name: attendance.employee.name, department: attendance.employee.department ? { id: attendance.employee.department.id, code: attendance.employee.department.code, name: attendance.employee.department.name } : null } : null,
     } : null,
   };
 }
@@ -123,7 +130,7 @@ function serializeAttendance(attendance: DeviceAttendance, lastSuccess: SunfishA
     id: attendance.id, pin: attendance.pin, attTime: attendance.attTime, attStatus: attendance.attStatus,
     verify: attendance.verify, workCode: attendance.workCode,
     device: attendance.device ? { id: attendance.device.id, deviceSn: attendance.device.deviceSn, deviceName: attendance.device.deviceName, area: attendance.device.area ?? null } : null,
-    employee: attendance.employee ? { id: attendance.employee.id, employeeId: attendance.employee.employeeId, nik: attendance.employee.nik, name: attendance.employee.name } : null,
+    employee: attendance.employee ? { id: attendance.employee.id, employeeId: attendance.employee.employeeId, nik: attendance.employee.nik, name: attendance.employee.name, department: attendance.employee.department ? { id: attendance.employee.department.id, code: attendance.employee.department.code, name: attendance.employee.department.name } : null } : null,
     sunfish: {
       queueStatus: queue?.status ?? "UNSENT",
       lastStatusSunfish: attempt?.detailStatus ?? null,
@@ -153,7 +160,7 @@ export class SunfishService {
     if (!scope.unrestricted && scope.areaIds.length === 0) return { mode: input.mode, queued: 0, created: 0, requeued: 0 };
     return sequelize.transaction(async (transaction) => {
       const attendances = await DeviceAttendance.findAll({
-        where: attendanceWhere(input), include: attendanceIncludes(auth, input.areaId, true), order: [["id", "ASC"]], transaction,
+        where: attendanceWhere(input), include: attendanceIncludes(auth, input.areaId, true, input.departmentId), order: [["id", "ASC"]], transaction,
       });
       const selected = attendances.filter((attendance) => isSelectedForQueue(input.mode, attendance));
       if (!selected.length) return { mode: input.mode, queued: 0, created: 0, requeued: 0 };
@@ -190,10 +197,12 @@ export class SunfishService {
     return { items: result.rows.map(serializeQueue), pagination: { page, limit, total: result.count, totalPages: Math.ceil(result.count / limit) } };
   }
 
-  async listAttendances(auth: AuthContext | undefined, page: number, limit: number, status: "UNSENT" | "PENDING" | "PROCESSING" | "SENDED" | "FAILED" | "ALL", areaId?: number, from?: Date, to?: Date) {
+  async listAttendances(auth: AuthContext | undefined, page: number, limit: number, status: "UNSENT" | "PENDING" | "PROCESSING" | "SENDED" | "FAILED" | "ALL", areaId?: number, from?: Date, to?: Date, deviceId?: number, employeeId?: number, departmentId?: number) {
     const scope = getAreaScope(auth);
     if (!scope.unrestricted && scope.areaIds.length === 0) return { items: [], pagination: { page, limit, total: 0, totalPages: 0 } };
     const where: Record<string | symbol, unknown> = {};
+    if (deviceId !== undefined) where.deviceId = deviceId;
+    if (employeeId !== undefined) where.employeeId = employeeId;
     if (from || to) where.attTime = { ...(from ? { [Op.gte]: from } : {}), ...(to ? { [Op.lte]: to } : {}) };
     const queueInclude: Record<string, unknown> = { model: SunfishAttendanceQueue, required: false };
     const attemptInclude: Record<string, unknown> = { model: SunfishAttendanceAttempt, required: false, where: { isLatest: true } };
@@ -209,7 +218,7 @@ export class SunfishService {
     const result = await DeviceAttendance.findAndCountAll({
       where,
       include: [
-        { model: Employee }, { model: Device, required: true, include: scopedDeviceInclude(auth, areaId) }, queueInclude, attemptInclude,
+        { model: Employee, include: [Department], ...(departmentId !== undefined ? { where: { departmentId }, required: true } : {}) }, { model: Device, required: true, include: scopedDeviceInclude(auth, areaId) }, queueInclude, attemptInclude,
       ],
       distinct: true, order: [["attTime", "DESC"], ["id", "DESC"]], limit, offset: (page - 1) * limit,
     });

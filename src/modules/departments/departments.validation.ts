@@ -10,6 +10,11 @@ export const listDepartmentsSchema = z.object({
   sortOrder: z.enum(["ASC", "DESC"]).default("ASC"),
 });
 
+export const departmentLookupSchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().positive().max(500).default(500),
+});
+
 export const createDepartmentSchema = z.object({
   code: z.string().trim().min(1).max(50),
   name: z.string().trim().min(1).max(150),

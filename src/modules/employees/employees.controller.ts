@@ -1,10 +1,15 @@
 import { Request, Response } from "express";
-import { createEmployee, deleteEmployee, getEmployee, listEmployees, updateEmployee } from "./employees.service";
-import { createEmployeeSchema, employeeIdSchema, listEmployeesSchema, updateEmployeeSchema } from "./employees.validation";
+import { createEmployee, deleteEmployee, getEmployee, listEmployees, lookupEmployees, updateEmployee } from "./employees.service";
+import { createEmployeeSchema, employeeIdSchema, employeeLookupSchema, listEmployeesSchema, updateEmployeeSchema } from "./employees.validation";
 
 export async function listEmployeesController(request: Request, response: Response) {
   const query = listEmployeesSchema.parse(request.query);
-  response.json({ success: true, data: await listEmployees(request.auth, query.page, query.limit, query.search, query.areaId, query.sortBy, query.sortOrder) });
+  response.json({ success: true, data: await listEmployees(request.auth, query.page, query.limit, query.search, query.employeeId, query.areaId, query.departmentId, query.sortBy, query.sortOrder) });
+}
+
+export async function lookupEmployeesController(request: Request, response: Response) {
+  const query = employeeLookupSchema.parse(request.query);
+  response.json({ success: true, data: { items: await lookupEmployees(request.auth, query.limit, query.search, query.areaId, query.departmentId) } });
 }
 
 export async function getEmployeeController(request: Request, response: Response) {

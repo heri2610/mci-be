@@ -1,10 +1,15 @@
 import { Request, Response } from "express";
-import { createDepartment, deleteDepartment, getDepartment, listDepartments, updateDepartment } from "./departments.service";
-import { createDepartmentSchema, departmentIdSchema, listDepartmentsSchema, updateDepartmentSchema } from "./departments.validation";
+import { createDepartment, deleteDepartment, getDepartment, listDepartments, lookupDepartments, updateDepartment } from "./departments.service";
+import { createDepartmentSchema, departmentIdSchema, departmentLookupSchema, listDepartmentsSchema, updateDepartmentSchema } from "./departments.validation";
 
 export async function listDepartmentsController(request: Request, response: Response) {
   const query = listDepartmentsSchema.parse(request.query);
   response.json({ success: true, data: await listDepartments(query.page, query.limit, query.search, query.sortBy, query.sortOrder) });
+}
+
+export async function lookupDepartmentsController(request: Request, response: Response) {
+  const query = departmentLookupSchema.parse(request.query);
+  response.json({ success: true, data: { items: await lookupDepartments(request.auth, query.limit, query.search) } });
 }
 
 export async function getDepartmentController(request: Request, response: Response) {

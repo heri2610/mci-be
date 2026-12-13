@@ -17,7 +17,7 @@ export async function listAttendancesController(req: Request, res: Response) {
   const query = listAttendanceSchema.parse(req.query);
   res.json({
     success: true,
-    data: await sunfishService.listAttendances(req.auth, query.page, query.limit, query.status, query.areaId, query.from, query.to),
+    data: await sunfishService.listAttendances(req.auth, query.page, query.limit, query.status, query.areaId, query.from, query.to, query.deviceId, query.employeeId, query.departmentId),
   });
 }
 

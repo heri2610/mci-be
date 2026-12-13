@@ -14,6 +14,7 @@ import deviceRoutes from "./modules/devices/devices.routes";
 import deviceActionRoutes from "./modules/devices/actions/actions.routes";
 import iclockRoutes from "./modules/devices/integrations/iclock.routes";
 import sunfishRoutes from "./modules/sunfish/sunfish.routes";
+import deviceAttendanceRoutes from "./modules/device-attendances/device-attendances.routes";
 
 const app = express();
 
@@ -26,7 +27,7 @@ app.use(morgan("dev"));
 app.get("/api/health", (_req, res) => {
   res.json({
     success: true,
-    message: "ZK Attendance API is running",
+    message: "Luma API is running",
   });
 });
 
@@ -37,6 +38,7 @@ app.use("/api/departments", departmentRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/devices", deviceRoutes);
+app.use("/api/device-attendances", deviceAttendanceRoutes);
 app.use("/api/device-actions", deviceActionRoutes);
 app.use("/api/iclock", iclockRoutes);
 app.use("/api/sunfish", sunfishRoutes);

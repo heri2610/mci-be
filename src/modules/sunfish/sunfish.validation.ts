@@ -5,6 +5,8 @@ export const queueAttendanceSchema = z.object({
   mode: z.enum(["UNSENT", "FAILED", "ALL"]).default("UNSENT"),
   attendanceIds: z.array(z.coerce.number().int().positive()).max(10000).optional(),
   deviceIds: z.array(z.coerce.number().int().positive()).max(1000).optional(),
+  employeeId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
   areaId: z.coerce.number().int().positive().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
@@ -24,6 +26,9 @@ export const listAttendanceSchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
   status: z.enum(["UNSENT", "PENDING", "PROCESSING", "SENDED", "FAILED", "ALL"]).default("ALL"),
   areaId: z.coerce.number().int().positive().optional(),
+  deviceId: z.coerce.number().int().positive().optional(),
+  employeeId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
 }).refine((value) => !value.from || !value.to || value.from <= value.to, {

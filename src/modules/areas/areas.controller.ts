@@ -1,11 +1,15 @@
 import { Request, Response } from "express";
-import { getAreaScope } from "../../middlewares/auth.middleware";
-import { createArea, deleteArea, getArea, listAreas, updateArea } from "./areas.service";
-import { areaIdSchema, createAreaSchema, listAreasSchema, updateAreaSchema } from "./areas.validation";
+import { createArea, deleteArea, getArea, listAreas, lookupAreas, updateArea } from "./areas.service";
+import { areaIdSchema, areaLookupSchema, createAreaSchema, listAreasSchema, updateAreaSchema } from "./areas.validation";
 
 export async function listAreasController(request: Request, response: Response) {
   const query = listAreasSchema.parse(request.query);
   response.json({ success: true, data: await listAreas(request.auth, query.page, query.limit, query.search, query.sortBy, query.sortOrder) });
+}
+
+export async function lookupAreasController(request: Request, response: Response) {
+  const query = areaLookupSchema.parse(request.query);
+  response.json({ success: true, data: { items: await lookupAreas(request.auth, query.limit, query.search) } });
 }
 
 export async function getAreaController(request: Request, response: Response) {

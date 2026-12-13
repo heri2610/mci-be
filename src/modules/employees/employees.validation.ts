@@ -11,9 +11,18 @@ export const listEmployeesSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
   search: z.string().trim().max(100).optional(),
+  employeeId: z.string().trim().max(100).optional(),
   areaId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
   sortBy: z.enum(["employeeId", "name", "createdAt"]).default("employeeId"),
   sortOrder: z.enum(["ASC", "DESC"]).default("ASC"),
+});
+
+export const employeeLookupSchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  areaId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(500).default(500),
 });
 
 export const createEmployeeSchema = z.object({

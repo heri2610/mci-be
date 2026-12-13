@@ -79,12 +79,18 @@ function buildSearchWhere(search?: string) {
   };
 }
 
+function serializeEmployeeLookup(employee: Employee) {
+  return { id: employee.id, code: employee.employeeId, name: employee.name ?? employee.employeeId };
+}
+
 export async function listEmployees(
   auth: AuthContext | undefined,
   page: number,
   limit: number,
   search: string | undefined,
+  employeeId: string | undefined,
   areaId: number | undefined,
+  departmentId: number | undefined,
   sortBy: "employeeId" | "name" | "createdAt",
   sortOrder: "ASC" | "DESC",
 ) {
@@ -96,7 +102,7 @@ export async function listEmployees(
     throw new ApiError(403, "You do not have access to this area");
   }
   const result = await Employee.findAndCountAll({
-    where: buildSearchWhere(search),
+    where: { ...(buildSearchWhere(search) ?? {}), ...(employeeId ? { employeeId } : {}), ...(departmentId !== undefined ? { departmentId } : {}) },
     include: [Department, ...buildScopeInclude(auth, areaId)],
     distinct: true,
     order: [[sortBy, sortOrder]],
@@ -107,6 +113,22 @@ export async function listEmployees(
     items: result.rows.map(serializeEmployee),
     pagination: { page, limit, total: result.count, totalPages: Math.ceil(result.count / limit) },
   };
+}
+
+export async function lookupEmployees(auth: AuthContext | undefined, limit: number, search?: string, areaId?: number, departmentId?: number) {
+  const scope = getAreaScope(auth);
+  if (!scope.unrestricted && scope.areaIds.length === 0) return [];
+  if (!scope.unrestricted && areaId !== undefined && !scope.areaIds.includes(areaId)) {
+    throw new ApiError(403, "You do not have access to this area");
+  }
+  const employees = await Employee.findAll({
+    where: { ...(buildSearchWhere(search) ?? {}), ...(departmentId !== undefined ? { departmentId } : {}) },
+    attributes: ["id", "employeeId", "name"],
+    include: buildScopeInclude(auth, areaId),
+    order: [["name", "ASC"], ["employeeId", "ASC"]],
+    limit,
+  });
+  return [...new Map(employees.map((employee) => [employee.id, serializeEmployeeLookup(employee)])).values()];
 }
 
 async function findEmployeeInScope(auth: AuthContext | undefined, employeeId: number) {
